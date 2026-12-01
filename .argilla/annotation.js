@@ -24,19 +24,22 @@ class Adapter {
     return `${this.#field}:${this.#record.id}:${this.#user}`;
   }
 
-  async #request(method, body) {
-    const response = await fetch(`/api/v1/records/${this.#record.id}`, {
-      method,
+  // The server merges the entry into the field while holding the record row
+  // lock (see `.argilla/annotators.py`), so concurrent saves of other
+  // annotators on the same record never overwrite this one.
+  async #store(entry) {
+    const path = `/api/v1/records/${this.#record.id}/fields/${this.#field}/annotators/me`;
+    const response = await fetch(path, {
+      method: "PUT",
       headers: {
         Authorization: this.#token,
         "Content-Type": "application/json",
       },
-      body: body && JSON.stringify(body),
+      body: JSON.stringify(entry),
     });
     if (!response.ok) {
-      throw new Error(`${method} failed (${response.status})`);
+      throw new Error(`PUT failed (${response.status})`);
     }
-    return response.json();
   }
 
   async identify() {
@@ -59,21 +62,7 @@ class Adapter {
     this.#storage.setItem(this.#key, JSON.stringify(entry));
 
     try {
-      // Re-read the record right before writing so entries other annotators
-      // saved since this page loaded are carried over instead of overwritten.
-      // PATCH /records replaces the whole fields dict, it does not merge, so
-      // every field is resent and only this user's entry is replaced.
-      const { fields } = await this.#request("GET");
-      const current = fields[this.#field];
-      await this.#request("PATCH", {
-        fields: {
-          ...fields,
-          [this.#field]: {
-            url: current.url,
-            annotators: { ...current.annotators, [this.#user]: entry },
-          },
-        },
-      });
+      await this.#store(entry);
       this.#storage.removeItem(this.#key);
       element.status("info", "Saved");
     } catch (error) {

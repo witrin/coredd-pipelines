@@ -92,6 +92,8 @@ COPY .argilla/annotation.js \
      /opt/venv/lib/python3.13/site-packages/argilla_server/static/annotation/adapter.js
 COPY .argilla/permissions.py \
      /opt/venv/lib/python3.13/site-packages/argilla_overrides.py
+COPY .argilla/annotators.py \
+     /opt/venv/lib/python3.13/site-packages/argilla_annotators.py
 COPY .argilla/permissions.pth \
      /opt/venv/lib/python3.13/site-packages/permissions.pth
 

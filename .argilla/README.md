@@ -7,6 +7,7 @@ Annotation tooling and Argilla integration.
 - [`annotation/`](annotation/README.md) — Web component for inspecting and annotating code changes
 - `annotation.js` — Adapter that connects the `<code-annotation>` web component to the Argilla record API
 - `oauth.yml` — OAuth configuration for the Argilla server
+- `permissions.py`, `annotators.py` — Server overlays loaded via `permissions.pth`: annotators may update records, and each annotator's entry is merged on the server
 
 ## Annotation Adapter
 
@@ -18,7 +19,7 @@ Each annotator owns one entry in the record field, keyed by the user id from `/a
 {"url": "...", "annotators": {"<user id>": {"state": {}, "annotation": [], "timestamp": 0}}}
 ```
 
-Before each save the adapter re-reads the record and replaces only the signed-in user's entry, because `PATCH /api/v1/records/{id}` replaces the whole fields dict.
+The adapter saves through `PUT /api/v1/records/{id}/fields/{field}/annotators/me`, a route that `annotators.py` adds to the Argilla server. It locks the record row and replaces only the signed-in user's entry, because `PATCH /api/v1/records/{id}` replaces the whole fields dict and a read-merge-write in the browser would drop entries other annotators saved in between.
 
 The adapter also points every `https://github.com/` link on the record page at the repository mirror (`https://mirror.bug-request.dev`), since some collected repositories are no longer on GitHub. It changes only the links in the page, never the record fields; the mirror sends pages outside its repositories on to GitHub.
 
